@@ -13,6 +13,7 @@
     "seed": "node --env-file=.env --import tsx scripts/seed.ts",
     "check-ingest": "node --env-file=.env --import tsx scripts/check-ingest.ts",
     "check-stack": "node --import tsx scripts/check-stack.ts",
+    "check-visitors": "node --import tsx scripts/check-visitors.ts",
     "rename-media": "node --env-file=.env --import tsx scripts/rename-media.ts",
     "rename-slugs": "node --env-file=.env --import tsx scripts/rename-slugs.ts",
     "reprocess-media": "node --env-file=.env --import tsx scripts/reprocess-media.ts"

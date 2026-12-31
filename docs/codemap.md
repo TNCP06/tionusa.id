@@ -1,6 +1,6 @@
 # Code map
 
-> Last verified against code: 2026-07-26 (SEO pass: metadata helper, JSON-LD, crawlable filters, media WebP sizes, blocking metadata + favicon for Googlebot)
+> Last verified against code: 2026-12-31 (Visitor analytics daily summary, bot categorization, hits/visitedPaths sync, admin panel & PAI daily digest)
 > Purpose: token-cheap entry point. For each area, read only the files listed.
 
 | Area | Read |
@@ -16,6 +16,10 @@
 | Data layer (Local API + cache tags) | `apps/web/src/lib/payload.ts` |
 | Display helpers (period, labels) | `apps/web/src/lib/format.ts` |
 | Contact + visitor notify (email + Telegram) | `apps/web/src/lib/notify.ts` |
+| Visitor classifier + WIB calendar utils | `apps/web/src/lib/visitor.ts` |
+| Visitor daily & multi-day analytics engine | `apps/web/src/lib/visitor-analytics.ts` |
+| Admin visitor summary panel (`beforeList` on VisitorLogs) | `apps/web/src/components/admin/VisitorSummaryPanel.tsx` |
+| Admin visitor summary API (Payload cookie auth) | `apps/web/src/app/(payload)/api/visitors/summary/route.ts` |
 | Homepage (hero + about + stats + works + contact) | `apps/web/src/app/(frontend)/page.tsx` |
 | Nav + theme toggle | `apps/web/src/app/(frontend)/components/{SiteNav,ThemeToggle}.tsx` |
 | Shared footer | `apps/web/src/app/(frontend)/components/SiteFooter.tsx` |
@@ -70,7 +74,7 @@ Notes:
 - Data reads are wrapped in `unstable_cache` with tags (`profile`, `portfolio-entries`, `portfolio-entry:<slug>`); Payload `afterChange`/`afterDelete` hooks bust them. Revalidation is skipped when Payload runs outside a request (seed/CLI).
 - Schema in prod: Payload disables `push` when `NODE_ENV=production`, so the VPS creates tables via **migrations** (`prodMigrations` runs on connect). Dev still uses push. After any schema change (new collection/field): `pnpm --filter web payload migrate:create <name>` and commit the generated files — otherwise new tables won't exist in prod.
 - Contact flow: form → `POST /api/contact` (rate-limit + honeypot + length caps) → `messages` create → collection `afterChange` fires `notifyNewMessage` (email + Telegram, fire-and-forget). Telegram uses `TG_BOT_TOKEN` + `CONTACT_TG_CHAT_ID` (owner's **personal** chat, separate from the backup storage channel); email needs the `SMTP_*` block. Missing env = that channel silently skipped.
-- Visitor notifications: `VisitorBeacon` pings `POST /api/visit` on page view. Bot UAs and datacenter IPs are classified (`🤖 Bot`) rather than dropped. Sessions are grouped by bot identity/name (e.g. `facebookexternal`) or IP subnet (`/24` IPv4, `/64` IPv6) to prevent spam from crawler pools and mobile IP rotation. The 1st visit in an hour writes a `visitor-logs` row and sends an initial Telegram notification (`notifyVisitor` / `trackVisitorVisit`). Repeat visits within the 1-hour window do not create duplicate rows or spam new messages; instead, they edit the initial Telegram message via `editMessageText` (throttled to max 1 edit/3s) to append rolling visit counts. Owner is excluded automatically: seeing a `payload-token` cookie (any `/admin` login) sets a 1-year `tncp_owner` cookie on `.tionusa.id` (covers `blog.`), and both cookies skip tracking. PAI reads aggregates via `GET /api/ingest/visitors`.
+- Visitor notifications: `VisitorBeacon` pings `POST /api/visit` on page view. Shared `lib/visitor.ts` classifies humans vs bots (`search`/`ai`/`social`/`scanner`/`other`), device (`mobile`/`desktop`/`tablet`), and normalized traffic source, and groups sessions by bot identity or IP subnet (`/24` IPv4, `/64` IPv6). The 1st visit in an hour writes a `visitor-logs` row (`isBot`, `botName`, `device`, `source`, `hits`, `visitedPaths`) and sends a Telegram alert (`notify.ts`); repeat visits within 1 hour throttle-edit the Telegram message and sync `hits` + `visitedPaths` back to the `visitor-logs` row. Owner is excluded automatically: `middleware.ts` and `/api/visit` convert a `payload-token` cookie into a 1-year `tionusa_owner` cookie on `.tionusa.id` (covers `blog.`). Daily & multi-day WIB summaries are served by `lib/visitor-analytics.ts` (auto-classifying pre-migration rows on the fly) via `GET /api/ingest/visitors` (PAI bot + daily digest cron) and `GET /api/visitors/summary` (`/admin` `VisitorSummaryPanel`).
 - Blog: `blog.tionusa.id` hits `middleware.ts`, which rewrites to the `(blog)` route group's `_blog/*` segment (folder name `%5Fblog` on disk — Next treats a literal `_` prefix as a private, non-routable folder, so the underscore is URL-encoded to opt back into routing). `SiteNav`'s "Blog" link only renders when `NEXT_PUBLIC_BLOG_URL` is non-empty (empty hides it, e.g. local dev before the subdomain exists). Ingest routes check `Authorization: Bearer <INGEST_SECRET>`; missing/empty secret always rejects (401). The consumer is the PAI pipeline (separate repo); the full contract lives in `../Personal-Assistant-AI/INTEGRATION.md` — update it whenever the ingest routes or the Articles/PortfolioEntries schema change.
 
 - SEO: every public route builds its metadata through `pageMeta()` in `lib/seo.ts`,

@@ -1,138 +1,98 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@payload-config";
-import { getIpSubnet, trackVisitorVisit } from "@/lib/notify";
+import { trackVisitorVisit } from "@/lib/notify";
+import { classifyVisitor } from "@/lib/visitor";
 
 // Target of client-side VisitorBeacon component.
-// Tracks visitor and bot pageviews, reporting to Telegram with rolling edit aggregation.
-
-const BOT_UA =
-  /bot|googleother|gptbot|chatgpt|claudebot|anthropic|perplexity|cohere|bytespider|amazonbot|applebot|bingbot|yandexbot|duckduckbot|semrushbot|ahrefsbot|dotbot|petalbot|crawl|spider|slurp|preview|scan|fetch|monitor|probe|curl|wget|python|go-http|headless|lighthouse|selenium|puppeteer|playwright|postman|insomnia|facebookexternal|meta-external|censys|shodan|urlscan/i;
-
-const BOT_IP_PREFIXES = [
-  "66.249.", // Google crawler pool
-  "2a03:288",
-  "173.252.",
-  "69.171.",
-  "66.220.",
-  "34.",
-  "3.",
-  "15.",
-  "44.",
-  "13.",
-  "18.",
-  "52.",
-  "54.",
-  "143.198.",
-  "138.197.",
-  "137.184.",
-  "159.223.",
-  "147.182.",
-  "141.94.",
-  "151.80.",
-  "51.254.",
-  "57.129.",
-  "158.173.",
-  "93.158.",
-  "185.13.",
-  "192.71.",
-  "5.198.",
-  "194.132.",
-  "192.36.",
-  "149.57.",
-  "23.27.",
-  "162.216.",
-  "103.168.",
-  "104.165.",
-  "104.164.",
-  "103.4.",
-  "103.196.",
-  "154.28.",
-  "173.46.",
-  "171.22.",
-  "205.169.",
-  "192.30.",
-  "2001:bc8:",
-  "2605:6400:",
-  "2a09:2dc2:",
-  "77.243.",
-  "149.50.",
-  "202.78.",
-  "172.234.",
-  "45.56.",
-  "45.39.",
-  "157.143.",
-  "45.153.",
-  "167.86.",
-];
-
+// Classifies human vs bot visits, logs 1 session row per hour per subnet/bot
+// (syncing repeat hits + visitedPaths in-place), and reports to Telegram.
 export async function POST(req: NextRequest) {
-  // Ignore owner visits
+  // Ignore owner visits and refresh long-lived owner cookie if payload-token is present
   if (
     req.cookies.has("payload-token") ||
     req.cookies.has("tionusa_owner") ||
     req.cookies.has("tncp_owner")
   ) {
-    return NextResponse.json({ ignored: "owner" });
+    const res = NextResponse.json({ ignored: "owner" });
+    if (req.cookies.has("payload-token")) {
+      const host = req.headers.get("host") ?? "";
+      res.cookies.set("tionusa_owner", "1", {
+        maxAge: 60 * 60 * 24 * 365,
+        httpOnly: true,
+        sameSite: "lax",
+        ...(host.endsWith("tionusa.id") ? { domain: ".tionusa.id" } : {}),
+      });
+    }
+    return res;
   }
-
-  const ua = req.headers.get("user-agent") ?? "";
-  const ip =
-    req.headers.get("cf-connecting-ip") ||
-    (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
-
-  const botMatch = ua ? ua.match(BOT_UA) : null;
-  const isDatacenterIp = !!ip && BOT_IP_PREFIXES.some((p) => ip.startsWith(p));
-  const isBot = !ua || !!botMatch || isDatacenterIp;
-  const botName = botMatch
-    ? botMatch[0]
-    : isDatacenterIp
-      ? "Datacenter IP"
-      : !ua
-        ? "Unknown UA"
-        : undefined;
 
   const body = await req.json().catch(() => null);
   if (!body?.path) {
     return NextResponse.json({ error: "path required" }, { status: 400 });
   }
 
-  const subnet = getIpSubnet(ip);
-  const key: string = isBot
-    ? botMatch
-      ? `bot:${botMatch[0].toLowerCase()}`
-      : `bot:${botName || "unknown"}:${subnet || "pool"}`
-    : subnet || ua || "unknown";
+  const ua = req.headers.get("user-agent") ?? "";
+  const acceptLanguage = req.headers.get("accept-language") ?? "";
+  const ip =
+    req.headers.get("cf-connecting-ip") ||
+    (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+
+  const path = String(body.path).slice(0, 500);
+  const host = body.host === "blog" ? ("blog" as const) : ("site" as const);
+  const referer = body.referer ? String(body.referer).slice(0, 500) : undefined;
+  const country = req.headers.get("cf-ipcountry") || undefined;
+
+  const classified = classifyVisitor({
+    path,
+    ip: ip || undefined,
+    userAgent: ua || undefined,
+    referer,
+    acceptLanguage,
+  });
+
   const payload = await getPayload({ config });
 
-  const visit = {
-    key,
-    path: String(body.path).slice(0, 500),
-    host: body.host === "blog" ? ("blog" as const) : ("site" as const),
-    country: req.headers.get("cf-ipcountry") || undefined,
+  const { isFirst, count, attachDocId } = trackVisitorVisit(payload, {
+    key: classified.sessionKey,
+    path,
+    host,
+    country,
     ip: ip || undefined,
     userAgent: ua ? ua.slice(0, 500) : undefined,
-    referer: body.referer ? String(body.referer).slice(0, 500) : undefined,
-    isBot,
-    botName,
-  };
-
-  const { isFirst, count } = trackVisitorVisit(payload, visit);
+    referer,
+    isBot: classified.isBot,
+    botName: classified.botName,
+    botCategory: classified.botCategory,
+    device: classified.device,
+    source: classified.source,
+  });
 
   if (!isFirst) {
     return NextResponse.json({ deduped: true, count });
   }
 
-  const doc = await payload.create({
+  const createPromise = payload.create({
     collection: "visitor-logs",
     data: {
-      path: visit.path,
-      host: visit.host,
-      country: visit.country,
-      ip: visit.ip,
-      userAgent: visit.userAgent,
-      referer: visit.referer,
+      path,
+      host,
+      isBot: classified.isBot,
+      botName: classified.botName ?? undefined,
+      device: classified.device,
+      source: classified.source,
+      hits: 1,
+      visitedPaths: { [path]: 1 },
+      country,
+      ip: ip || undefined,
+      userAgent: ua ? ua.slice(0, 500) : undefined,
+      referer,
     },
   });
+
+  // Wire the created doc ID immediately so rapid 2nd hits within ms can sync hits/paths.
+  attachDocId(createPromise.then((doc) => doc.id).catch(() => undefined));
+
+  const doc = await createPromise;
   return NextResponse.json({ id: doc.id }, { status: 201 });
 }

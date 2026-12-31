@@ -351,6 +351,20 @@ export interface VisitorLog {
   id: number;
   path: string;
   host?: ('site' | 'blog') | null;
+  isBot?: boolean | null;
+  botName?: string | null;
+  device?: ('desktop' | 'mobile' | 'tablet' | 'bot' | 'unknown') | null;
+  source?: string | null;
+  hits?: number | null;
+  visitedPaths?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   country?: string | null;
   ip?: string | null;
   userAgent?: string | null;
@@ -619,6 +633,12 @@ export interface MessagesSelect<T extends boolean = true> {
 export interface VisitorLogsSelect<T extends boolean = true> {
   path?: T;
   host?: T;
+  isBot?: T;
+  botName?: T;
+  device?: T;
+  source?: T;
+  hits?: T;
+  visitedPaths?: T;
   country?: T;
   ip?: T;
   userAgent?: T;

@@ -8,6 +8,22 @@ import { NextRequest, NextResponse } from "next/server";
 // (rss.xml, sitemap.xml, robots.txt) are deliberately absent from this list.
 const PUBLIC_ASSET = /\.(svg|png|jpe?g|webp|gif|ico|woff2?|css|js|map)$/i;
 
+function withOwnerCookie(req: NextRequest, res: NextResponse, host: string): NextResponse {
+  // After any /admin login, `payload-token` appears; convert it into a 1-year
+  // `tionusa_owner` cookie scoped to .tionusa.id so owner visits on both main
+  // site and blog. subdomain stay excluded from visitor analytics even after
+  // the admin session expires.
+  if (req.cookies.has("payload-token") && !req.cookies.has("tionusa_owner")) {
+    res.cookies.set("tionusa_owner", "1", {
+      maxAge: 60 * 60 * 24 * 365,
+      httpOnly: true,
+      sameSite: "lax",
+      ...(host.endsWith("tionusa.id") ? { domain: ".tionusa.id" } : {}),
+    });
+  }
+  return res;
+}
+
 export function middleware(req: NextRequest) {
   const host = req.headers.get("host") ?? "";
   const isBlog = host.startsWith("blog.");
@@ -19,7 +35,7 @@ export function middleware(req: NextRequest) {
     const url = req.nextUrl.clone();
     const blogPath = pathname.replace(/^\/blog/, "") || "/";
     url.pathname = `/_blog${blogPath === "/" ? "" : blogPath}`;
-    return NextResponse.rewrite(url);
+    return withOwnerCookie(req, NextResponse.rewrite(url), host);
   }
 
   // /_blog/* is an internal path — block direct access in production on main host
@@ -52,10 +68,10 @@ export function middleware(req: NextRequest) {
   ) {
     const url = req.nextUrl.clone();
     url.pathname = `/_blog${pathname}`;
-    return NextResponse.rewrite(url);
+    return withOwnerCookie(req, NextResponse.rewrite(url), host);
   }
 
-  return NextResponse.next();
+  return withOwnerCookie(req, NextResponse.next(), host);
 }
 
 export const config = {
