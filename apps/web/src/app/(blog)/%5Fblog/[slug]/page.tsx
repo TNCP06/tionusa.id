@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RichText } from "@payloadcms/richtext-lexical/react";
 import { getArticleBySlug, getRelated } from "@/lib/blog";
+import { mediaSrcSet } from "@/lib/format";
 import { ArticleCard } from "../../components/ArticleCard";
 import { ShareBar } from "../../components/ShareBar";
 import { BLOG_DESCRIPTION, BLOG_NAME, BLOG_URL, pageMeta } from "@/lib/seo";
@@ -10,7 +11,6 @@ import { blogPostingSchema, jsonLdScript } from "@/lib/schema";
 
 type Params = { params: Promise<{ slug: string }> };
 
-// Rendered on demand (DB is a runtime volume); data is cached via tags (see lib/blog.ts).
 export const dynamic = "force-dynamic";
 
 type Media = { url?: string | null; width?: number | null; height?: number | null };
@@ -24,6 +24,22 @@ const CAT: Record<string, string> = {
   tech: "TECH",
   tips: "TIPS",
 };
+
+function formatSourceLabel(label?: string | null, url?: string | null): string {
+  const rawLabel = (label ?? "").trim();
+  if (rawLabel && !rawLabel.includes("vertexaisearch.cloud.google.com")) {
+    return rawLabel.replace(/^www\./i, "");
+  }
+  if (url) {
+    try {
+      const host = new URL(url).hostname.replace(/^www\./i, "");
+      if (host && !host.includes("vertexaisearch.cloud.google.com")) return host;
+    } catch {
+      /* ignore invalid URL */
+    }
+  }
+  return "Sumber Referensi";
+}
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
@@ -72,10 +88,11 @@ export default async function ArticlePage({ params }: Params) {
       </a>
 
       {cover?.url ? (
-        // Above the fold — this is the LCP element on an article page.
         <img
           className="k-article__cover"
           src={cover.url}
+          srcSet={mediaSrcSet(article.coverImage)}
+          sizes="(max-width: 1152px) 100vw, 1100px"
           alt={article.title}
           width={cover.width ?? undefined}
           height={cover.height ?? undefined}
@@ -84,13 +101,15 @@ export default async function ArticlePage({ params }: Params) {
         />
       ) : null}
 
-      <span className="k-chip">{CAT[article.category] ?? article.category}</span>
-      <h1 className="k-article__title">{article.title}</h1>
-      <p className="k-article__meta">
-        {date}
-        {date && article.readingTime ? " · " : null}
-        {article.readingTime ? `${article.readingTime} menit baca` : null}
-      </p>
+      <div className="k-article__head">
+        <span className="k-chip">{CAT[article.category] ?? article.category}</span>
+        <h1 className="k-article__title">{article.title}</h1>
+        <p className="k-article__meta">
+          {date}
+          {date && article.readingTime ? " · " : null}
+          {article.readingTime ? `${article.readingTime} menit baca` : null}
+        </p>
+      </div>
 
       <ShareBar url={`${BLOG_URL}/${slug}`} title={article.title} />
 
@@ -117,7 +136,7 @@ export default async function ArticlePage({ params }: Params) {
             {article.sources.map((s, i) => (
               <li key={s.id ?? i}>
                 <a href={s.url} target="_blank" rel="noreferrer">
-                  {s.label || s.url} ↗
+                  {formatSourceLabel(s.label, s.url)} ↗
                 </a>
               </li>
             ))}

@@ -34,15 +34,44 @@ export const getFeaturedArticles = unstable_cache(
   ["blog-featured"], { tags: ["blog-featured"] },
 );
 
-export async function getArticles(opts: { category?: string; tag?: string; limit?: number; page?: number } = {}) {
+export async function getArticles(
+  opts: { category?: string; tag?: string; query?: string; limit?: number; page?: number } = {},
+) {
   const { category, tag, limit = 12, page = 1 } = opts;
+  const q = opts.query?.trim().slice(0, 100) || "";
+
+  if (q) {
+    const payload = await payloadPromise;
+    const filters: Where[] = [
+      PUBLISHED,
+      ...(category ? [{ category: { equals: category } }] : []),
+      ...(tag ? [{ tags: { in: [tag] } }] : []),
+      {
+        or: [
+          { title: { like: q } },
+          { excerpt: { like: q } },
+          { tags: { like: q } },
+        ],
+      },
+    ];
+    const res = await payload.find({
+      collection: "articles",
+      locale: "id",
+      depth: 1,
+      limit,
+      page,
+      where: { and: filters },
+      sort: "-publishedAt",
+    });
+    return { docs: res.docs as Article[], hasMore: res.hasNextPage ?? false };
+  }
+
   return unstable_cache(
     async () => {
       const payload = await payloadPromise;
       const filters: Where[] = [
         PUBLISHED,
         ...(category ? [{ category: { equals: category } }] : []),
-        // `tags` is hasMany — `in` matches a doc when any of its values matches.
         ...(tag ? [{ tags: { in: [tag] } }] : []),
       ];
       const res = await payload.find({

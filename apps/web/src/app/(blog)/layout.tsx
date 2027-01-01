@@ -4,7 +4,13 @@ import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import { BlogNav } from "./components/BlogNav";
 import { BlogFooter } from "./components/BlogFooter";
 import { VisitorBeacon } from "@/components/VisitorBeacon";
-import { BLOG_DESCRIPTION, BLOG_NAME, BLOG_TITLE, BLOG_URL } from "@/lib/seo";
+import {
+  BLOG_DESCRIPTION,
+  BLOG_NAME,
+  BLOG_TITLE,
+  BLOG_URL,
+  SITE_URL,
+} from "@/lib/seo";
 import "./blog.css";
 
 // Set the blog theme before paint to avoid a flash of the wrong palette.
@@ -60,9 +66,7 @@ export default function BlogLayout({
         <Suspense fallback={null}>
           <VisitorBeacon />
         </Suspense>
-        <Suspense fallback={null}>
-          <BlogNav />
-        </Suspense>
+        <BlogNav portfolioUrl={SITE_URL} />
         {children}
         <BlogFooter />
       </body>

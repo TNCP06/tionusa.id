@@ -30,8 +30,8 @@ assert.equal(stackCount(aliased), 3);
 assert.equal(stackCount([entry("A", ["Docker", "Docker Compose"])]), 1);
 
 const groups = stackGroups([
-  entry("Alpha", ["Python", "FastAPI", "Docker"]),
-  entry("Beta", ["Python", "Next.js"]),
+  entry("Alpha", ["Python", "FastAPI", "Docker", "React 19", "REST API", "OpenAPI"]),
+  entry("Beta", ["Python", "Next.js", "RAG / Applied AI"]),
   entry("Gamma", ["Wolfram Language"]),
 ]);
 const find = (label: string) => groups.find((g) => g.label === label);
@@ -39,6 +39,22 @@ const find = (label: string) => groups.find((g) => g.label === label);
 // Known tags land in their editorial group; empty groups are dropped.
 assert.ok(find("Backend & APIs"), "Backend group missing");
 assert.ok(!find("Mobile"), "empty group should be dropped");
+assert.ok(
+  find("Frontend & UI")?.items.some((i) => i.name === "React 19"),
+  "React 19 should belong to Frontend & UI",
+);
+assert.ok(
+  find("Backend & APIs")?.items.some((i) => i.name === "REST API"),
+  "REST API should belong to Backend & APIs",
+);
+assert.ok(
+  find("Backend & APIs")?.items.some((i) => i.name === "OpenAPI"),
+  "OpenAPI should belong to Backend & APIs",
+);
+assert.ok(
+  find("Systems, IoT & AI")?.items.some((i) => i.name === "RAG / Applied AI"),
+  "RAG / Applied AI should belong to Systems, IoT & AI",
+);
 
 // Most-used tool leads its group, and carries the projects that prove it.
 const backend = find("Backend & APIs")!;
@@ -46,11 +62,11 @@ assert.equal(backend.items[0].name, "Python");
 assert.deepEqual(backend.items[0].projects, ["Alpha", "Beta"]);
 
 // An unknown tag surfaces in the catch-all instead of vanishing.
-const rest = find("Also in the toolbox");
+const rest = find("Architecture & Practices");
 assert.deepEqual(rest?.items.map((i) => i.name), ["Wolfram Language"]);
 
 // Every tool in must be a tool out.
 const total = groups.reduce((n, g) => n + g.items.length, 0);
-assert.equal(total, 5, "tools were lost between input and grouping");
+assert.equal(total, 9, "tools were lost between input and grouping");
 
 console.log("check-stack: all assertions passed");

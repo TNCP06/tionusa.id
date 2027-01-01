@@ -35,7 +35,7 @@ const GROUPS: { label: string; caption: string; tags: string[] }[] = [
     label: "Frontend & UI",
     caption: "Interfaces built to stay fast and accessible as they grow.",
     tags: [
-      "Next.js", "React", "TypeScript", "JavaScript", "HTML", "CSS",
+      "Next.js", "React", "React 19", "TypeScript", "JavaScript", "HTML", "CSS",
       "Tailwind CSS", "Vite", "Chrome Extensions", "Manifest V3",
     ],
   },
@@ -49,7 +49,8 @@ const GROUPS: { label: string; caption: string; tags: string[] }[] = [
     caption: "Services and contracts that stay predictable under load.",
     tags: [
       "Python", "FastAPI", "Node.js", "Express", "Hono", "PHP", "Laravel",
-      "Payload CMS", "Better Auth", "Telegram Bot API", "REST", "GraphQL",
+      "Payload CMS", "Better Auth", "Telegram Bot API", "REST", "REST API",
+      "RESTful API", "OpenAPI", "Swagger", "GraphQL",
     ],
   },
   {
@@ -73,14 +74,15 @@ const GROUPS: { label: string; caption: string; tags: string[] }[] = [
     caption: "Lower-level and specialised work outside the usual web stack.",
     tags: [
       "C++", "ESP32", "MQTT", "HiveMQ", "FFmpeg", "ONNX Runtime", "RapidOCR",
-      "Claude Code CLI", "Vercel AI SDK",
+      "Claude Code CLI", "Vercel AI SDK", "RAG / Applied AI", "RAG",
+      "Applied AI", "LLM",
     ],
   },
 ];
 
 const CATCH_ALL = {
-  label: "Also in the toolbox",
-  caption: "Picked up where a project needed it.",
+  label: "Architecture & Practices",
+  caption: "System design patterns, engineering disciplines, and workflows applied across shipped projects.",
 };
 
 /**

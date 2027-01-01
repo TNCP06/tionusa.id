@@ -51,10 +51,9 @@ export default function FrontendLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // ponytail: static lang="id" until Phase-2 i18n routing exists
   return (
     <html
-      lang="id"
+      lang="en"
       className={`${display.variable} ${body.variable} ${mono.variable}`}
       suppressHydrationWarning
     >

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Profile } from "@/payload-types";
+import { socialLabel } from "@/lib/format";
 
 interface SiteFooterProps {
   profile: Pick<
@@ -44,7 +45,7 @@ export function SiteFooter({ profile, blogUrl }: SiteFooterProps) {
             <span className="footer-col-title mono">Connect</span>
             {(profile.socials ?? []).map((s, i) => (
               <a key={i} href={s.url} target="_blank" rel="noreferrer">
-                {s.label} ↗
+                {socialLabel(s.label)} ↗
               </a>
             ))}
           </nav>

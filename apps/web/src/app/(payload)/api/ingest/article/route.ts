@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import sharp from "sharp";
-import { markdownToLexical, readingTimeMinutes } from "@/lib/ingest";
+import {
+  markdownToLexical,
+  readingTimeMinutes,
+  resolveArticleSources,
+  resolveMarkdownGroundingUrls,
+} from "@/lib/ingest";
 
 function authorized(req: NextRequest): boolean {
   const secret = process.env.INGEST_SECRET;
@@ -64,14 +69,18 @@ export async function POST(req: NextRequest) {
     coverImage = media.id;
   }
 
+  const urlCache = new Map<string, string>();
+  const cleanedMarkdown = await resolveMarkdownGroundingUrls(String(bodyMarkdown), urlCache);
+  const cleanedSources = await resolveArticleSources(sources, urlCache);
+
   const data: Record<string, unknown> = {
     title, excerpt: excerpt ?? "",
-    body: await markdownToLexical(String(bodyMarkdown)),
+    body: await markdownToLexical(cleanedMarkdown),
     category, source: "ai",
     tags: Array.isArray(tags) ? tags : [],
-    sources: Array.isArray(sources) ? sources : [],
+    sources: cleanedSources,
     featured: !!featured, featuredScore: Number(featuredScore) || 0,
-    readingTime: readingTimeMinutes(String(bodyMarkdown)),
+    readingTime: readingTimeMinutes(cleanedMarkdown),
     externalId,
     ...(coverImage ? { coverImage } : {}),
   };

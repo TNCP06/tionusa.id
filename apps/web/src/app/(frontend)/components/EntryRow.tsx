@@ -26,9 +26,10 @@ export function EntryRow({ entry: e, num }: EntryRowProps) {
             className="entry-thumbnail"
             src={coverUrl}
             srcSet={mediaSrcSet(e.coverImage)}
-            sizes="(max-width: 900px) 100vw, 480px"
+            sizes="(max-width: 900px) 100vw, (max-width: 1440px) 50vw, 680px"
             alt={mediaAlt(e.coverImage) || `Cover image for ${e.title}`}
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="blueprint-card">

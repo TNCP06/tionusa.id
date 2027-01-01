@@ -4,8 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "./ThemeToggle";
 
-// Kept literal, not imported from lib/blog: that module opens a Payload client
-// at import time and this is a client component.
 const tabs = [
   { label: "Semua", href: "/" },
   { label: "Hiburan", href: "/kategori/hiburan" },
@@ -15,7 +13,7 @@ const tabs = [
   { label: "Tips", href: "/kategori/tips" },
 ];
 
-export function BlogNav() {
+export function BlogNav({ portfolioUrl = "https://tionusa.id" }: { portfolioUrl?: string }) {
   const pathname = usePathname();
 
   return (
@@ -36,7 +34,12 @@ export function BlogNav() {
               </Link>
             ))}
           </div>
-          <ThemeToggle />
+          <div className="k-nav-actions">
+            <a className="k-portfolio-link" href={portfolioUrl}>
+              Portfolio ↗
+            </a>
+            <ThemeToggle />
+          </div>
         </div>
       </div>
     </nav>

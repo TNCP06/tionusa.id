@@ -7,9 +7,10 @@ export function ContactForm() {
     name: "",
     email: "",
     message: "",
-    website: "", // honeypot — stays empty for real users
+    website: "",
   });
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [errorMsg, setErrorMsg] = useState("All fields are required.");
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -19,7 +20,8 @@ export function ContactForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) {
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+      setErrorMsg("All fields are required.");
       setStatus("error");
       return;
     }
@@ -35,9 +37,12 @@ export function ContactForm() {
         setStatus("success");
         setFormData({ name: "", email: "", message: "", website: "" });
       } else {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        setErrorMsg(body?.error || "Unable to send message. Please try again.");
         setStatus("error");
       }
     } catch {
+      setErrorMsg("Network error — please check your connection and try again.");
       setStatus("error");
     }
   };
@@ -45,11 +50,9 @@ export function ContactForm() {
   if (status === "success") {
     return (
       <div className="form-success">
-        <div className="mono" style={{ color: "var(--gold)", letterSpacing: "0.16em" }}>
-          [ Sent ]
-        </div>
+        <div className="mono form-gold-label">[ Sent ]</div>
         <h4>Message sent.</h4>
-        <p style={{ color: "var(--ink-muted)", margin: 0 }}>
+        <p className="form-success-copy">
           Thank you — I received your message and will respond shortly.
         </p>
       </div>
@@ -57,24 +60,18 @@ export function ContactForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ display: "flex", flexDirection: "column", gap: "1.25rem", width: "100%" }}
-    >
-      <p className="mono" style={{ color: "var(--gold)" }}>
-        ● Send me a message
-      </p>
+    <form className="contact-form" onSubmit={handleSubmit}>
+      <p className="mono form-gold-label">● Send me a message</p>
 
-      {/* Honeypot: off-screen, not tabbable, hidden from screen readers. */}
       <input
         type="text"
         name="website"
+        className="honeypot-field"
         tabIndex={-1}
         autoComplete="off"
         aria-hidden="true"
         value={formData.website}
         onChange={handleChange}
-        style={{ position: "absolute", left: "-9999px", width: "1px", height: "1px", opacity: 0 }}
       />
 
       <div className="field">
@@ -120,14 +117,15 @@ export function ContactForm() {
       </div>
 
       {status === "error" && (
-        <p className="form-error">Error — all fields are required.</p>
+        <p className="form-error" role="alert">
+          Error — {errorMsg}
+        </p>
       )}
 
       <button
-        className="btn btn-primary"
+        className="btn btn-primary contact-submit-btn"
         type="submit"
         disabled={status === "sending"}
-        style={{ alignSelf: "flex-start" }}
       >
         {status === "sending" ? "Sending…" : "Send message →"}
       </button>

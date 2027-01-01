@@ -5,7 +5,9 @@ export type GalleryImage = {
   srcSet?: string;
   alt: string;
   caption: string;
+  subcaption?: string;
   slug?: string;
+  nearSquare?: boolean;
 };
 
 export const mediaUrl = (v: unknown): string | null =>
@@ -13,11 +15,36 @@ export const mediaUrl = (v: unknown): string | null =>
     ? ((v as { url?: string }).url ?? null)
     : null;
 
+export const mediaId = (v: unknown): number | string | null => {
+  if (typeof v === "number" || typeof v === "string") return v;
+  if (typeof v === "object" && v !== null && "id" in v) {
+    return ((v as { id?: number | string }).id ?? null);
+  }
+  return null;
+};
+
 /** Owner-written alt text from the Media collection, if it was filled in. */
 export const mediaAlt = (v: unknown): string | null =>
   typeof v === "object" && v !== null && "alt" in v
     ? ((v as { alt?: string | null }).alt || null)
     : null;
+
+const isNearSquareMedia = (v: unknown): boolean => {
+  if (typeof v !== "object" || v === null) return false;
+  const { width, height } = v as { width?: number | null; height?: number | null };
+  return Boolean(width && height && width / height < 1.28);
+};
+
+const BRAND_CASING: Record<string, string> = {
+  linkedin: "LinkedIn",
+  github: "GitHub",
+  youtube: "YouTube",
+};
+
+export function socialLabel(label?: string | null): string {
+  const trimmed = (label ?? "").trim();
+  return BRAND_CASING[trimmed.toLowerCase()] ?? trimmed;
+}
 
 type ImageSize = { url?: string | null; width?: number | null };
 
@@ -35,11 +62,26 @@ export function mediaSrcSet(v: unknown): string | undefined {
   return set.length ? set.join(", ") : undefined;
 }
 
+function toGalleryImage(e: PortfolioEntry, g: unknown): GalleryImage | null {
+  const url = mediaUrl(g);
+  if (!url) return null;
+  const customAlt = mediaAlt(g);
+  return {
+    url,
+    srcSet: mediaSrcSet(g),
+    alt: customAlt || `Screenshot from ${e.title}`,
+    caption: e.title,
+    ...(customAlt && customAlt.toLowerCase() !== e.title.toLowerCase()
+      ? { subcaption: customAlt }
+      : {}),
+    slug: e.slug || undefined,
+    ...(isNearSquareMedia(g) ? { nearSquare: true } : {}),
+  };
+}
+
 /**
- * Flat, owner-controlled image list for the Gallery page and the homepage
- * Visual Showcase. Order = entry `galleryOrder` (1 first, empty last), then the
- * drag order of each entry's `gallery` field. Sort is stable, so entries without
- * a galleryOrder keep the incoming portfolio order.
+ * Flat, owner-controlled image list for the Gallery page.
+ * Order = entry `galleryOrder` (1 first, empty last), then drag order of each entry's `gallery`.
  */
 export function galleryImages(entries: PortfolioEntry[]): GalleryImage[] {
   const result: GalleryImage[] = [];
@@ -48,21 +90,52 @@ export function galleryImages(entries: PortfolioEntry[]): GalleryImage[] {
   );
   for (const e of sorted) {
     for (const g of e.gallery ?? []) {
-      const url = mediaUrl(g);
-      if (url) {
-        result.push({
-          url,
-          srcSet: mediaSrcSet(g),
-          // The caption already names the project, so repeating the title in
-          // `alt` tells a screen reader (or an image crawler) nothing new.
-          alt: mediaAlt(g) || `Screenshot from ${e.title}`,
-          caption: e.title,
-          slug: e.slug || undefined,
-        });
-      }
+      const item = toGalleryImage(e, g);
+      if (item) result.push(item);
     }
   }
   return result;
+}
+
+/**
+ * Homepage Visual Showcase selection: picks 1 representative image from each
+ * distinct project first (round-robin) so 6 tiles showcase 6 different projects.
+ */
+export function showcaseImages(entries: PortfolioEntry[], limit = 6): GalleryImage[] {
+  const sorted = [...entries].sort(
+    (a, b) =>
+      (a.galleryOrder || Infinity) - (b.galleryOrder || Infinity) ||
+      (b.featured ? 1 : 0) - (a.featured ? 1 : 0),
+  );
+  const buckets: GalleryImage[][] = [];
+  for (const e of sorted) {
+    const imgs: GalleryImage[] = [];
+    for (const g of e.gallery ?? []) {
+      const item = toGalleryImage(e, g);
+      if (item) imgs.push(item);
+    }
+    if (imgs.length === 0) {
+      const coverItem = toGalleryImage(e, e.coverImage);
+      if (coverItem) imgs.push(coverItem);
+    }
+    if (imgs.length > 0) buckets.push(imgs);
+  }
+
+  const picked: GalleryImage[] = [];
+  let round = 0;
+  while (picked.length < limit) {
+    let addedInRound = false;
+    for (const b of buckets) {
+      if (round < b.length) {
+        picked.push(b[round]);
+        addedInRound = true;
+        if (picked.length >= limit) break;
+      }
+    }
+    if (!addedInRound) break;
+    round += 1;
+  }
+  return picked;
 }
 
 export const ENTRY_TYPE_LABEL: Record<string, string> = {

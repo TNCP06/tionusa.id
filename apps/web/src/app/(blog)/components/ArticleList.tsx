@@ -7,11 +7,18 @@ interface ArticleListProps {
   hasMore: boolean;
   /** Path this listing lives at — "/", "/kategori/tech", "/tag/kimi-k3". */
   basePath: string;
+  query?: string;
 }
 
-/** Grid + pager shared by the blog index, category pages, and tag pages. */
-export function ArticleList({ docs, page, hasMore, basePath }: ArticleListProps) {
-  const pageHref = (n: number) => (n > 1 ? `${basePath}?page=${n}` : basePath);
+/** Grid + pager shared by the blog index, search results, category pages, and tag pages. */
+export function ArticleList({ docs, page, hasMore, basePath, query }: ArticleListProps) {
+  const pageHref = (n: number) => {
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    if (n > 1) params.set("page", String(n));
+    const qs = params.toString();
+    return qs ? `${basePath}?${qs}` : basePath;
+  };
 
   return (
     <>
@@ -20,7 +27,13 @@ export function ArticleList({ docs, page, hasMore, basePath }: ArticleListProps)
           <ArticleCard key={a.id} article={a} />
         ))}
       </div>
-      {docs.length === 0 ? <p className="k-empty">Belum ada artikel.</p> : null}
+      {docs.length === 0 ? (
+        <p className="k-empty">
+          {query
+            ? `Tidak ada artikel yang cocok dengan pencarian "${query}".`
+            : "Belum ada artikel."}
+        </p>
+      ) : null}
 
       {page > 1 || hasMore ? (
         <nav className="k-pager" aria-label="Halaman">

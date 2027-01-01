@@ -2,14 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-
-interface GalleryImage {
-  url: string;
-  srcSet?: string;
-  alt?: string;
-  caption?: string;
-  slug?: string;
-}
+import type { GalleryImage } from "@/lib/format";
 
 interface GalleryGridProps {
   images: GalleryImage[];
@@ -55,32 +48,42 @@ export function GalleryGrid({ images, allImages, className }: GalleryGridProps) 
 
   if (images.length === 0) return null;
 
+  const current = active !== null ? lightboxImages[active] : null;
+
   return (
     <>
       <div className={className || "gallery"}>
         {images.map((img, i) => (
           <button
             key={i}
-            className="gallery-item"
+            className={`gallery-item${img.nearSquare ? " gallery-item--square" : ""}`}
             onClick={() => openImage(img)}
             type="button"
-            aria-label={`View ${img.alt || "image"}`}
+            aria-label={`View ${img.alt || img.caption || "image"}`}
           >
             <img
               src={img.url}
               srcSet={img.srcSet}
-              sizes="(max-width: 700px) 100vw, 480px"
+              sizes="(max-width: 700px) 100vw, (max-width: 1200px) 50vw, 640px"
               alt={img.alt || ""}
               loading="lazy"
+              decoding="async"
             />
-            {img.caption ? (
-              <span className="gallery-item-caption mono">{img.caption}</span>
+            {img.caption || img.subcaption ? (
+              <span className="gallery-item-caption">
+                {img.caption ? (
+                  <span className="gallery-item-title mono">{img.caption}</span>
+                ) : null}
+                {img.subcaption ? (
+                  <span className="gallery-item-sub">{img.subcaption}</span>
+                ) : null}
+              </span>
             ) : null}
           </button>
         ))}
       </div>
 
-      {active !== null ? (
+      {current !== null && active !== null ? (
         <div
           className="lightbox"
           onClick={close}
@@ -120,24 +123,35 @@ export function GalleryGrid({ images, allImages, className }: GalleryGridProps) 
           ) : null}
           <img
             className="lightbox-img"
-            src={lightboxImages[active].url}
-            alt={lightboxImages[active].alt || ""}
+            src={current.url}
+            alt={current.alt || ""}
             onClick={(e) => e.stopPropagation()}
           />
-          {lightboxImages.length > 1 ? (
-            <span className="lightbox-counter mono">
-              {String(active + 1).padStart(2, "0")} / {String(lightboxImages.length).padStart(2, "0")}
-            </span>
-          ) : null}
-          {lightboxImages[active].slug ? (
-            <Link
-              href={`/portfolio/${lightboxImages[active].slug}`}
-              className="lightbox-detail-btn"
-              onClick={(e) => e.stopPropagation()}
-            >
-              View Case Study →
-            </Link>
-          ) : null}
+          <div className="lightbox-bar" onClick={(e) => e.stopPropagation()}>
+            <div className="lightbox-caption-block">
+              {current.caption ? (
+                <span className="lightbox-title">{current.caption}</span>
+              ) : null}
+              {current.subcaption ? (
+                <span className="lightbox-sub">{current.subcaption}</span>
+              ) : null}
+            </div>
+            <div className="lightbox-actions">
+              {lightboxImages.length > 1 ? (
+                <span className="lightbox-counter mono">
+                  {String(active + 1).padStart(2, "0")} / {String(lightboxImages.length).padStart(2, "0")}
+                </span>
+              ) : null}
+              {current.slug ? (
+                <Link
+                  href={`/portfolio/${current.slug}`}
+                  className="lightbox-detail-btn"
+                >
+                  View Case Study →
+                </Link>
+              ) : null}
+            </div>
+          </div>
         </div>
       ) : null}
     </>

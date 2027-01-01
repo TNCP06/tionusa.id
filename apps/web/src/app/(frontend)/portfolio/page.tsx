@@ -7,8 +7,6 @@ import { pageMeta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-// The site name comes from the root layout's title template — repeating it here
-// rendered "Portfolio · Tionusa · Tionusa Catur Pamungkas".
 export const metadata: Metadata = pageMeta({
   title: "Portfolio",
   description:
@@ -38,31 +36,29 @@ export default async function PortfolioPage({ searchParams }: Params) {
   return (
     <>
       <div className="bands">
-      <header className="hero" aria-label="Portfolio intro">
-        <div className="wrap">
-          <p className="mono" style={{ marginBottom: "1.5rem" }}>
-            Portfolio · All Projects
-          </p>
-          <h1 className="name subpage-title">Selected Work</h1>
-          <p className="headline" style={{ maxWidth: "60ch" }}>
-            Web applications, interactive interfaces, and fullstack systems I&rsquo;ve designed and shipped. Filter by category, open any entry, or{" "}
-            <Link href="/gallery" style={{ textDecoration: "underline", color: "var(--ink)" }}>
-              explore the Visual Archive →
-            </Link>
-          </p>
-        </div>
-      </header>
+        <header className="hero" aria-label="Portfolio intro">
+          <div className="wrap">
+            <p className="mono subpage-eyebrow">Portfolio · All Projects</p>
+            <h1 className="name subpage-title">Selected Work</h1>
+            <p className="headline subpage-lead">
+              Web applications, interactive interfaces, and fullstack systems I&rsquo;ve designed and shipped. Filter by category, open any entry, or{" "}
+              <Link href="/gallery" className="inline-link">
+                explore the Visual Archive →
+              </Link>
+            </p>
+          </div>
+        </header>
 
-      <section id="projects" className="section" style={{ paddingTop: 0 }} aria-label="Projects">
-        <div className="wrap">
-          <ProjectLedger
-            entries={entries}
-            page={page}
-            category={category}
-            showFilters
-          />
-        </div>
-      </section>
+        <section id="projects" className="section section--flush-top" aria-label="Projects">
+          <div className="wrap">
+            <ProjectLedger
+              entries={entries}
+              page={page}
+              category={category}
+              showFilters
+            />
+          </div>
+        </section>
       </div>
 
       <SiteFooter profile={profile} blogUrl={blogUrl} />
