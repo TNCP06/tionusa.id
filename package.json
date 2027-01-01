@@ -13,5 +13,10 @@
   },
   "devDependencies": {
     "turbo": "^2.3.3"
+  },
+  "pnpm": {
+    "patchedDependencies": {
+      "next@15.4.11": "patches/next@15.4.11.patch"
+    }
   }
 }
