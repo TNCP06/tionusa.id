@@ -10,11 +10,13 @@ export const SITE_TITLE =
   "Tionusa Catur Pamungkas — Fullstack Developer, Node.js & Docker";
 export const SITE_DESCRIPTION =
   "Fullstack developer in Malang, Indonesia — Node.js, Express, MySQL, Docker, and AWS EC2, with Next.js and TypeScript on the frontend.";
+export const SITE_OG_IMAGE = "/og-image.png";
 
 export const BLOG_NAME = "KANAL";
 export const BLOG_TITLE = "KANAL — Hiburan, Tech, dan Tips";
 export const BLOG_DESCRIPTION =
   "KANAL membahas hiburan, K-Pop, film, tech, dan tips harian dengan bahasa santai — ditulis singkat, tetap padat.";
+export const BLOG_OG_IMAGE = "/kanal-logo.png";
 
 type PageMetaInput = {
   /** Segment title. The root layout's template appends the site name. */
@@ -46,7 +48,17 @@ export function pageMeta({
   publishedTime,
   modifiedTime,
 }: PageMetaInput): Metadata {
-  const hasImages = Boolean(images?.length);
+  const isBlog = siteName === BLOG_NAME;
+  const hasCustomImages = Boolean(images?.length);
+  const ogImages = hasCustomImages
+    ? images
+    : isBlog
+      ? [BLOG_OG_IMAGE]
+      : [{ url: SITE_OG_IMAGE, width: 1200, height: 630, alt: SITE_NAME }];
+  const twitterImages = hasCustomImages
+    ? images
+    : [isBlog ? BLOG_OG_IMAGE : SITE_OG_IMAGE];
+
   return {
     title,
     description,
@@ -57,7 +69,7 @@ export function pageMeta({
       url: path,
       title,
       description,
-      ...(hasImages ? { images } : {}),
+      images: ogImages,
       ...(publishedTime ? { publishedTime } : {}),
       ...(modifiedTime ? { modifiedTime } : {}),
     },
@@ -65,7 +77,7 @@ export function pageMeta({
       card: "summary_large_image",
       title,
       description,
-      ...(hasImages ? { images } : {}),
+      images: twitterImages,
     },
   };
 }

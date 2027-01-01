@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Playfair_Display, Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
 import { SiteNav } from "./components/SiteNav";
 import { VisitorBeacon } from "@/components/VisitorBeacon";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_OG_IMAGE, SITE_TITLE, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 // Set theme before paint to avoid a flash of the wrong palette (defaults to the light gallery theme).
@@ -42,8 +42,9 @@ export const metadata: Metadata = {
     url: "/",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
+    images: [{ url: SITE_OG_IMAGE, width: 1200, height: 630, alt: SITE_NAME }],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary_large_image", images: [SITE_OG_IMAGE] },
 };
 
 export default function FrontendLayout({
