@@ -7,9 +7,9 @@ export const BLOG_URL =
 
 export const SITE_NAME = "Tionusa Catur Pamungkas";
 export const SITE_TITLE =
-  "Tionusa Catur Pamungkas — Fullstack Developer, Node.js & Docker";
+  "Tionusa Catur Pamungkas — Fullstack Developer, Next.js & Docker";
 export const SITE_DESCRIPTION =
-  "Fullstack developer in Malang, Indonesia — Node.js, Express, MySQL, Docker, and AWS EC2, with Next.js and TypeScript on the frontend.";
+  "Fullstack developer in Malang, Indonesia — Next.js, TypeScript, React 19, PostgreSQL, SQLite, Python, Docker, and self-hosted deploys.";
 export const SITE_OG_IMAGE = "/og-image.png";
 
 export const BLOG_NAME = "KANAL";

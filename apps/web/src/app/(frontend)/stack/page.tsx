@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMeta({
   title: "Tech Stack",
   description:
-    "The languages, runtimes, databases, and infrastructure I have shipped production work with — Node.js, Express, MySQL, Docker, AWS EC2, Next.js.",
+    "The languages, runtimes, databases, and infrastructure I have shipped production work with — Next.js, TypeScript, React 19, PostgreSQL, SQLite, Python, and Docker.",
   path: "/stack",
 });
 

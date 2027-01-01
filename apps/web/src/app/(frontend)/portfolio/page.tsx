@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMeta({
   title: "Portfolio",
   description:
-    "Selected fullstack projects: Node.js and Express APIs, MySQL and SQLite schemas, Dockerised deploys, and the Next.js frontends on top.",
+    "Selected fullstack projects: Next.js and React 19 frontends, TypeScript and Python services, PostgreSQL and SQLite schemas, and Dockerised self-hosted deploys.",
   path: "/portfolio",
 });
 
