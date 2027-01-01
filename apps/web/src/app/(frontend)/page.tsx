@@ -36,7 +36,7 @@ export default async function Home() {
   const photoUrl = mediaUrl(profile.photo) || "/profile.jpg";
 
   const workEntries = entries.filter((e) => e.entryType === "work_experience");
-  const projectPool = entries.filter((e) => e.entryType !== "work_experience");
+  const projectPool = entries.filter((e) => e.entryType === "project");
 
   const homeEntries = [...(projectPool.length ? projectPool : entries)]
     .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
@@ -117,9 +117,9 @@ export default async function Home() {
                       <p>
                         React, Next.js, and TypeScript on the frontend — component
                         systems built to be reused, not rebuilt per page, tuned for
-                        Core Web Vitals. Node and relational schemas on the backend,
-                        with REST or GraphQL contracts that stay stable as the product
-                        grows.
+                        Core Web Vitals. Python (FastAPI) and relational schemas on
+                        the backend, with REST/OpenAPI contracts that stay stable as
+                        the product grows.
                       </p>
                       <p>
                         It does not stop at code: Docker images, CI pipelines,
@@ -146,7 +146,7 @@ export default async function Home() {
               ) : null}
               <div>
                 <dt className="mono">Projects</dt>
-                <dd>{String(entries.length).padStart(2, "0")}</dd>
+                <dd>{String(projectPool.length).padStart(2, "0")}</dd>
               </div>
               <div>
                 <dt className="mono">Technologies</dt>

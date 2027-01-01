@@ -145,17 +145,34 @@ export const ENTRY_TYPE_LABEL: Record<string, string> = {
   other: "Entry",
 };
 
-const year = (d?: string | null): string | null =>
-  d ? String(new Date(d).getFullYear()) : null;
+const MONTH_FMT = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  timeZone: "UTC",
+});
 
-/** "2024 — Present" / "2023 — 2024" / "2025" / "Ongoing" / null. */
+const dateObj = (d?: string | null): Date | null => {
+  if (!d) return null;
+  const parsed = new Date(d);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+/** "2024 — Present" / "2023 — 2024" / "Jul — Dec 2026" / "2025" / "Ongoing" / null. */
 export function periodOf(
   e: Pick<PortfolioEntry, "startDate" | "endDate" | "isOngoing">,
 ): string | null {
-  const start = year(e.startDate);
+  const start = dateObj(e.startDate);
   if (!start) return e.isOngoing ? "Ongoing" : null;
-  const end = e.isOngoing ? "Present" : year(e.endDate);
-  return end ? `${start} — ${end}` : start;
+  const startYear = start.getUTCFullYear();
+  if (e.isOngoing) return `${startYear} — Present`;
+  const end = dateObj(e.endDate);
+  if (!end) return String(startYear);
+  const endYear = end.getUTCFullYear();
+  if (startYear !== endYear) return `${startYear} — ${endYear}`;
+  const startMonth = MONTH_FMT.format(start);
+  const endMonth = MONTH_FMT.format(end);
+  return startMonth === endMonth
+    ? `${startMonth} ${startYear}`
+    : `${startMonth} — ${endMonth} ${startYear}`;
 }
 
 /** Meta field labels adapt to the entry type. */
